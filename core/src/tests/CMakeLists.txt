@@ -425,6 +425,10 @@ bareos_add_test(
   ADDITIONAL_SOURCES bareos_test_sockets.cc
 )
 
+bareos_add_test(
+  file_size_update_test LINK_LIBRARIES Bareos::Lib GTest::gtest_main
+)
+
 bareos_add_test(job_control_record LINK_LIBRARIES Bareos::Lib GTest::gtest_main)
 
 bareos_add_test(

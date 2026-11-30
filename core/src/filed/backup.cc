@@ -51,11 +51,13 @@
 #include "lib/version.h"
 #include "lib/serial.h"
 #include "lib/compression.h"
+#include "lib/file_size_update.h"
 
 #include "lib/channel.h"
 #include "lib/network_order.h"
 
 #include <cstring>
+#include <limits>
 
 namespace filedaemon {
 
@@ -783,6 +785,7 @@ int SaveFile(JobControlRecord* jcr, FindFilesPacket* ff_pkt, bool)
       tid = NULL;
     }
 
+    const uint64_t read_bytes_before = jcr->ReadBytes;
     status = send_data(jcr, data_stream, ff_pkt, bsctx.digest,
                        bsctx.signing_digest);
 
@@ -792,8 +795,23 @@ int SaveFile(JobControlRecord* jcr, FindFilesPacket* ff_pkt, bool)
 
     if (!status) { goto bail_out; }
 
-    /* Send a separate marker after data so later metadata can update the
-     * attributes without buffering or retransmitting the original record. */
+    libbareos::FileSizeUpdate update{};
+    if (!BitIsSet(FO_PLUGIN, ff_pkt->flags)) {
+      const uint64_t bytes_read = jcr->ReadBytes - read_bytes_before;
+      const uint64_t actual_size
+          = ff_pkt->statp.st_size > 0
+                ? static_cast<uint64_t>(ff_pkt->statp.st_size)
+                : 0;
+      if (bytes_read > std::numeric_limits<std::size_t>::max()
+          || actual_size > std::numeric_limits<std::size_t>::max()) {
+        Jmsg0(jcr, M_FATAL, 0,
+              T_("File size update cannot represent this file size.\n"));
+        goto bail_out;
+      }
+      update = {static_cast<std::size_t>(bytes_read),
+                static_cast<std::size_t>(actual_size)};
+    }
+
     if (!sd->fsend("%" PRIu32 " %" PRId32 " 0", jcr->JobFiles,
                    STREAM_FILE_SIZE_UPDATE)) {
       if (!jcr->IsJobCanceled()) {
@@ -802,8 +820,9 @@ int SaveFile(JobControlRecord* jcr, FindFilesPacket* ff_pkt, bool)
       }
       goto bail_out;
     }
-    sd->msg[0] = 'd';
-    sd->message_length = 1;
+    const auto encoded_update = libbareos::EncodeFileSizeUpdate(update);
+    std::memcpy(sd->msg, encoded_update.data(), encoded_update.size());
+    sd->message_length = encoded_update.size();
     if (!sd->send() || !sd->signal(BNET_EOD)) {
       if (!jcr->IsJobCanceled()) {
         Jmsg1(jcr, M_FATAL, 0, T_("Network send error to SD. ERR=%s\n"),
