@@ -986,6 +986,11 @@ void DoRestore(JobControlRecord* jcr)
       case STREAM_XXH128_DIGEST:
         break;
 
+      case STREAM_FILE_SIZE_UPDATE:
+        // This only updates catalog metadata; normal attributes restore the
+        // file.
+        break;
+
       case STREAM_PROGRAM_NAMES:
       case STREAM_PROGRAM_DATA:
         if (!non_support_progname) {
