@@ -791,6 +791,26 @@ int SaveFile(JobControlRecord* jcr, FindFilesPacket* ff_pkt, bool)
     bclose(&ff_pkt->bfd);
 
     if (!status) { goto bail_out; }
+
+    /* Send a separate marker after data so later metadata can update the
+     * attributes without buffering or retransmitting the original record. */
+    if (!sd->fsend("%" PRIu32 " %" PRId32 " 0", jcr->JobFiles,
+                   STREAM_FILE_SIZE_UPDATE)) {
+      if (!jcr->IsJobCanceled()) {
+        Jmsg1(jcr, M_FATAL, 0, T_("Network send error to SD. ERR=%s\n"),
+              sd->bstrerror());
+      }
+      goto bail_out;
+    }
+    sd->msg[0] = 'd';
+    sd->message_length = 1;
+    if (!sd->send() || !sd->signal(BNET_EOD)) {
+      if (!jcr->IsJobCanceled()) {
+        Jmsg1(jcr, M_FATAL, 0, T_("Network send error to SD. ERR=%s\n"),
+              sd->bstrerror());
+      }
+      goto bail_out;
+    }
   }
 
   if (have_darwin_os) {
