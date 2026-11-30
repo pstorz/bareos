@@ -394,8 +394,16 @@ typedef struct s_bareosFuncs {
 typedef enum
 {
   pVarName = 1,
-  pVarDescription = 2
+  pVarDescription = 2,
+  pVarFileActualSize = 3
 } pVariable;
+
+// Output value for getPluginValue(pVarFileActualSize).
+// The flag distinguishes a missing plugin value from a valid zero size.
+struct FileActualSize {
+  uint64_t size{};
+  bool has_value{};
+};
 
 #define FD_PLUGIN_MAGIC "*FDPluginData*"
 #define FD_PLUGIN_INTERFACE_VERSION 10

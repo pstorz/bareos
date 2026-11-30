@@ -35,6 +35,7 @@
 #include "filed/accurate.h"
 #include "filed/compression.h"
 #include "filed/crypto.h"
+#include "filed/fd_plugins.h"
 #include "filed/heartbeat.h"
 #include "filed/backup.h"
 #include "filed/filed_jcr_impl.h"
@@ -58,6 +59,7 @@
 
 #include <cstring>
 #include <limits>
+#include <optional>
 
 namespace filedaemon {
 
@@ -796,20 +798,53 @@ int SaveFile(JobControlRecord* jcr, FindFilesPacket* ff_pkt, bool)
     if (!status) { goto bail_out; }
 
     libbareos::FileSizeUpdate update{};
-    if (!BitIsSet(FO_PLUGIN, ff_pkt->flags)) {
-      const uint64_t bytes_read = jcr->ReadBytes - read_bytes_before;
+    const uint64_t bytes_read = jcr->ReadBytes - read_bytes_before;
+    if (bytes_read > std::numeric_limits<std::size_t>::max()) {
+      Jmsg0(
+          jcr, M_FATAL, 0,
+          T_("File size update cannot represent bytes read for this file.\n"));
+      goto bail_out;
+    }
+    update.bytes_read = static_cast<std::size_t>(bytes_read);
+
+    if (BitIsSet(FO_PLUGIN, ff_pkt->flags)) {
+      std::optional<std::size_t> plugin_actual_size;
+      if (jcr->plugin_ctx) {
+        Plugin* plugin = jcr->plugin_ctx->plugin;
+        if (PlugFunc(plugin)->getPluginValue) {
+          FileActualSize value{};
+          const bRC result = PlugFunc(plugin)->getPluginValue(
+              jcr->plugin_ctx, pVarFileActualSize, &value);
+          const bool no_size_available
+              = !value.has_value && (result == bRC_OK || result == bRC_Error);
+          if (result == bRC_OK && value.has_value) {
+            if (value.size > std::numeric_limits<std::size_t>::max()) {
+              Jmsg0(jcr, M_FATAL, 0,
+                    T_("Plugin file size cannot be represented.\n"));
+              goto bail_out;
+            }
+            plugin_actual_size = static_cast<std::size_t>(value.size);
+          } else if (!no_size_available) {
+            Jmsg1(jcr, M_FATAL, 0,
+                  T_("Plugin returned invalid status %d when providing file "
+                     "size.\n"),
+                  result);
+            goto bail_out;
+          }
+        }
+      }
+      update.actual_size = plugin_actual_size.value_or(update.bytes_read);
+    } else {
       const uint64_t actual_size
           = ff_pkt->statp.st_size > 0
                 ? static_cast<uint64_t>(ff_pkt->statp.st_size)
                 : 0;
-      if (bytes_read > std::numeric_limits<std::size_t>::max()
-          || actual_size > std::numeric_limits<std::size_t>::max()) {
+      if (actual_size > std::numeric_limits<std::size_t>::max()) {
         Jmsg0(jcr, M_FATAL, 0,
               T_("File size update cannot represent this file size.\n"));
         goto bail_out;
       }
-      update = {static_cast<std::size_t>(bytes_read),
-                static_cast<std::size_t>(actual_size)};
+      update.actual_size = static_cast<std::size_t>(actual_size);
     }
 
     if (!sd->fsend("%" PRIu32 " %" PRId32 " 0", jcr->JobFiles,
