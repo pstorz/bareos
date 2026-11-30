@@ -130,6 +130,7 @@ struct DirectorJcrImpl {
   JobDbRecord jr;                 /**< Job DB record for current job */
   std::optional<JobDbRecord> previous_jr;        /**< Previous job database record */
   JobControlRecord* mig_jcr{};    /**< JobControlRecord for migration/copy job */
+  PoolMem updated_file_stat{PM_NAME}; /**< Encoded stat for a cached size update */
   char FSCreateTime[MAX_TIME_LENGTH]{}; /**< FileSet CreateTime as returned from DB */
   char since[MAX_TIME_LENGTH]{};        /**< Since time */
   char PrevJob[MAX_NAME_LENGTH]{};      /**< Previous job name associated with since time */

@@ -41,10 +41,13 @@
 #include "dird/director_jcr_impl.h"
 #include "dird/sd_cmds.h"
 #include "findlib/find.h"
+#include "lib/attribs.h"
 #include "lib/berrno.h"
 #include "lib/edit.h"
+#include "lib/file_size_update.h"
 #include "lib/util.h"
 #include "lib/serial.h"
+#include <limits>
 #include <sstream>
 
 namespace directordaemon {
@@ -634,6 +637,59 @@ static void UpdateAttribute(JobControlRecord* jcr,
         Jmsg1(jcr, M_FATAL, 0, T_("Restore object create error. %s"),
               jcr->db->strerror());
       }
+      break;
+    }
+    case STREAM_FILE_SIZE_UPDATE: {
+      const auto payload_offset = static_cast<std::size_t>(p - msg);
+      if (payload_offset > static_cast<std::size_t>(message_length)
+          || reclen
+                 > static_cast<std::size_t>(message_length) - payload_offset) {
+        Jmsg(jcr, M_ERROR, 0,
+             T_("Invalid file size update payload length for FileIndex=%" PRIu32
+                "\n"),
+             FileIndex);
+        break;
+      }
+
+      const auto update = libbareos::DecodeFileSizeUpdate(
+          std::span{reinterpret_cast<const std::uint8_t*>(p),
+                    static_cast<std::size_t>(reclen)});
+      if (!update) {
+        Jmsg(jcr, M_ERROR, 0,
+             T_("Invalid file size update for FileIndex=%" PRIu32 "\n"),
+             FileIndex);
+        break;
+      }
+
+      if (!jcr->cached_attribute || ar->FileIndex != FileIndex) {
+        Jmsg3(jcr, M_ERROR, 0,
+              T_("File size update for FileIndex=%" PRIu32
+                 " has no matching cached attributes (cached=%" PRIu32 ")\n"),
+              FileIndex, ar->FileIndex);
+        break;
+      }
+
+      struct stat statp {};
+      int32_t link_fi = 0;
+      const int data_stream
+          = DecodeStat(ar->attr, &statp, sizeof(statp), &link_fi);
+      const std::uint64_t blocks
+          = libbareos::FileSizeToBlocks(update->actual_size);
+      using StatBlocks = decltype(statp.st_blocks);
+      if (blocks > static_cast<std::uint64_t>(
+              std::numeric_limits<StatBlocks>::max())) {
+        Jmsg(jcr, M_ERROR, 0,
+             T_("File size update for FileIndex=%" PRIu32
+                " exceeds the supported st_blocks range\n"),
+             FileIndex);
+        break;
+      }
+
+      statp.st_blocks = static_cast<StatBlocks>(blocks);
+      jcr->dir_impl->updated_file_stat.check_size(256);
+      EncodeStat(jcr->dir_impl->updated_file_stat.c_str(), &statp,
+                 sizeof(statp), link_fi, data_stream);
+      ar->attr = jcr->dir_impl->updated_file_stat.c_str();
       break;
     }
     default:

@@ -41,6 +41,11 @@ struct FileSizeUpdate {
 inline constexpr std::size_t kFileSizeUpdateEncodedSize
     = 2 * sizeof(std::uint64_t);
 
+inline constexpr std::uint64_t FileSizeToBlocks(std::uint64_t size)
+{
+  return size / 512 + (size % 512 != 0);
+}
+
 inline std::array<std::uint8_t, kFileSizeUpdateEncodedSize>
 EncodeFileSizeUpdate(const FileSizeUpdate& update)
 {

@@ -64,3 +64,14 @@ TEST(FileSizeUpdate, RejectsValuesNotRepresentableAsSizeT)
     EXPECT_FALSE(libbareos::DecodeFileSizeUpdate(encoded).has_value());
   }
 }
+
+TEST(FileSizeUpdate, RoundsFileSizeUpToStatBlocks)
+{
+  EXPECT_EQ(libbareos::FileSizeToBlocks(0), 0);
+  EXPECT_EQ(libbareos::FileSizeToBlocks(1), 1);
+  EXPECT_EQ(libbareos::FileSizeToBlocks(512), 1);
+  EXPECT_EQ(libbareos::FileSizeToBlocks(513), 2);
+  EXPECT_EQ(
+      libbareos::FileSizeToBlocks(std::numeric_limits<std::uint64_t>::max()),
+      std::numeric_limits<std::uint64_t>::max() / 512 + 1);
+}
