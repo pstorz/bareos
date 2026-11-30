@@ -61,6 +61,19 @@ bool BareosDb::AddDigestToFileRecord(JobControlRecord* jcr,
   return UpdateDb(jcr, cmd) > 0;
 }
 
+bool BareosDb::UpdateFileLStatRecord(JobControlRecord* jcr,
+                                     FileId_t FileId,
+                                     std::string_view lstat)
+{
+  DbLocker _{this};
+  auto escaped_lstat = EscapeString(jcr, lstat);
+  if (!escaped_lstat) { return false; }
+  Mmsg(cmd, "UPDATE File SET LStat='%s' WHERE FileId=%" PRIu64,
+       escaped_lstat->c_str(), FileId);
+
+  return UpdateDb(jcr, cmd) > 0;
+}
+
 /* Mark the file record as being visited during database
  * verify compare. Stuff JobId into the MarkId field
  */

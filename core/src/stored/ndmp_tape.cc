@@ -417,6 +417,8 @@ static inline bool bndmp_read_data_from_block(JobControlRecord* jcr,
         memcpy(data, rec->data, rec->data_len);
         *data_length = rec->data_len;
         return true;
+      case STREAM_FILE_SIZE_UPDATE:
+        continue;
       case STREAM_NDMP_SEPARATOR:  // End of NDMP data stream
         *data_length = 0;
         return true;

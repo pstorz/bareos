@@ -930,6 +930,9 @@ class BareosDb : public BareosDbQueryEnum {
                              FileId_t FileId,
                              char* digest,
                              int type);
+  bool UpdateFileLStatRecord(JobControlRecord* jcr,
+                             FileId_t FileId,
+                             std::string_view lstat);
   bool MarkFileRecord(JobControlRecord* jcr, FileId_t FileId, JobId_t JobId);
   bool MakeInchangerUnique(JobControlRecord* jcr, MediaDbRecord* mr);
   int UpdateStats(JobControlRecord* jcr, utime_t age);

@@ -580,6 +580,10 @@ static bool RecordCb(DeviceControlRecord* dcr, DeviceRecord* rec)
       /* nothing to do */
       break;
 
+    case STREAM_FILE_SIZE_UPDATE:
+      // The supplemental catalog metadata is not needed to extract file data.
+      break;
+
     /* Data stream and extracting */
     case STREAM_FILE_DATA:
     case STREAM_SPARSE_DATA:

@@ -48,6 +48,7 @@
 #include "lib/attribs.h"
 #include "lib/cli.h"
 #include "lib/edit.h"
+#include "lib/file_size_update.h"
 #include "lib/parse_bsr.h"
 #include "lib/bsignal.h"
 #include "include/jcr.h"
@@ -809,6 +810,64 @@ static bool RecordCb(DeviceControlRecord* dcr, DeviceRecord* rec)
 
       FreeJcr(mjcr); /* done using JobControlRecord */
       break;
+
+    case STREAM_FILE_SIZE_UPDATE: {
+      const auto update = libbareos::DecodeFileSizeUpdate(
+          std::span{reinterpret_cast<const std::uint8_t*>(rec->data),
+                    static_cast<std::size_t>(rec->data_len)});
+      if (!update) {
+        Pmsg1(0, T_("Invalid file size update for FileIndex=%d\n"),
+              rec->FileIndex);
+        FreeJcr(mjcr);
+        return false;
+      }
+
+      DeviceControlRecord* read_dcr = mjcr->sd_impl->read_dcr;
+      if (update_db) {
+        if (read_dcr->FileIndex != static_cast<uint32_t>(rec->FileIndex)
+            || mjcr->FileId == 0) {
+          Pmsg2(0,
+                T_("File size update has no matching File record: "
+                   "FileIndex=%d, cached=%d\n"),
+                rec->FileIndex, read_dcr->FileIndex);
+          FreeJcr(mjcr);
+          return false;
+        }
+
+        struct stat statp {};
+        int32_t link_fi = 0;
+        const int data_stream
+            = DecodeStat(attr->attr, &statp, sizeof(statp), &link_fi);
+        const std::uint64_t blocks
+            = libbareos::FileSizeToBlocks(update->actual_size);
+        using StatBlocks = decltype(statp.st_blocks);
+        if (blocks > static_cast<std::uint64_t>(
+                std::numeric_limits<StatBlocks>::max())) {
+          Pmsg1(0,
+                T_("File size update exceeds st_blocks range for "
+                   "FileIndex=%d\n"),
+                rec->FileIndex);
+          FreeJcr(mjcr);
+          return false;
+        }
+
+        statp.st_blocks = static_cast<StatBlocks>(blocks);
+        PoolMem updated_stat(PM_NAME);
+        updated_stat.check_size(256);
+        EncodeStat(updated_stat.c_str(), &statp, sizeof(statp), link_fi,
+                   data_stream);
+        if (!db->UpdateFileLStatRecord(mjcr, mjcr->FileId,
+                                       updated_stat.c_str())) {
+          Pmsg1(0, T_("Could not update file size attributes. ERR=%s\n"),
+                db->strerror());
+          FreeJcr(mjcr);
+          return false;
+        }
+      }
+
+      FreeJcr(mjcr);
+      break;
+    }
 
     // Data streams
     case STREAM_WIN32_DATA:
