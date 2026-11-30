@@ -103,6 +103,7 @@ bool IsAttribute(DeviceRecord* record)
 {
   return record->maskedStream == STREAM_UNIX_ATTRIBUTES
          || record->maskedStream == STREAM_UNIX_ATTRIBUTES_EX
+         || record->maskedStream == STREAM_FILE_SIZE_UPDATE
          || record->maskedStream == STREAM_RESTORE_OBJECT
          || CryptoDigestStreamType(record->maskedStream) != CRYPTO_DIGEST_NONE;
 }

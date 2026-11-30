@@ -22,6 +22,15 @@
 #include "gtest/gtest.h"
 
 #include "stored/append.h"
+#include "include/streams.h"
+
+TEST(AppendIsAttributeTest, FileSizeUpdateIsForwardedAsAnAttribute)
+{
+  storagedaemon::DeviceRecord record{};
+  record.maskedStream = STREAM_FILE_SIZE_UPDATE;
+
+  EXPECT_TRUE(storagedaemon::IsAttribute(&record));
+}
 
 TEST(AppendProcessedFileTest, ProcessedFileIsEmptyOnInitialization)
 {
