@@ -112,12 +112,6 @@ OS:
       TYPE: freebsd
       ARCH:
         - amd64
-  MacOS:
-    "26":
-      TYPE: macos
-      ARCH:
-        - x64
-        - arm64
   win:
     native:
       TYPE: win-native

@@ -81,6 +81,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - systemtests: use pidfile in config-dump test [PR #2878]
 - dird: allow comments in sqlquery/query [PR #2892]
 - stored: prevent deadlocks for intra-sd jobs [PR #2888]
+- systemtests: reduce autochanger fixture to five slots [PR #2921]
+- director: enable `Allow Mixed Priority` in default job [PR #2918]
+- plugins: Decrease Incus log verbosity [PR #2922]
+- dird: fix not checking if file exists when writing bsr [PR #2934]
+- webui: fix missing csrf token in form [PR #2941]
+- core: stored increase MaximumChangerWait default to 900 [PR #2948]
+- filemarks: use immediate filemarks when writing to tape, set default maxfilesize to 25GB [PR #2664]
+- WebUI: Promote Vue WebUI and update packaging [PR #2913]
+- stored: improves message search and readability [PR #2960]
+- Test [PR #27]
+- empty on purpose [PR #28]
 
 ### Removed
 - dird: deprecate Pool->FileRetention, Pool->JobRetention, WriteVerifyList [PR #2567]
@@ -128,6 +139,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - dird: add some checks to user provided input [PR #2879]
 - catalog: upgrade PathId field to bigint [PR #2858]
 - fix bvfs restore with real tmp tables [PR #2894]
+- Use VMWare credentails from plugin options  [PR #2935]
 
 ### Documentation
 - update bareos-github-banner.png to 13th anniversary [PR #2483]
@@ -150,6 +162,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - docs: improve Plugin Names datatype [PR #2764]
 - publiccode.yml: Update for 25.1.1 [PR #2799]
 - github: improve feature, issues, pr templates [PR #2886]
+- docs: document that VMware plugin jobs cannot be restored from a Virtual Full [PR #2906]
+- doc: add adr document for catalog schema versioning policy [PR #2949]
+- docs: remove substitutions before creating index [PR #2953]
 
 ## [25.0.0] - 2025-12-01
 
@@ -1436,6 +1451,8 @@ If you want to migrate from your manually configured disk autochanger to simply 
 [Issue #1480]: https://bugs.bareos.org/view.php?id=1480
 [Issue #1489]: https://bugs.bareos.org/view.php?id=1489
 [Issue #1965]: https://bugs.bareos.org/view.php?id=1965
+[PR #27]: https://github.com/bareos/bareos/pull/27
+[PR #28]: https://github.com/bareos/bareos/pull/28
 [PR #383]: https://github.com/bareos/bareos/pull/383
 [PR #384]: https://github.com/bareos/bareos/pull/384
 [PR #385]: https://github.com/bareos/bareos/pull/385
@@ -2378,6 +2395,7 @@ If you want to migrate from your manually configured disk autochanger to simply 
 [PR #2657]: https://github.com/bareos/bareos/pull/2657
 [PR #2661]: https://github.com/bareos/bareos/pull/2661
 [PR #2663]: https://github.com/bareos/bareos/pull/2663
+[PR #2664]: https://github.com/bareos/bareos/pull/2664
 [PR #2665]: https://github.com/bareos/bareos/pull/2665
 [PR #2670]: https://github.com/bareos/bareos/pull/2670
 [PR #2671]: https://github.com/bareos/bareos/pull/2671
@@ -2449,4 +2467,16 @@ If you want to migrate from your manually configured disk autochanger to simply 
 [PR #2891]: https://github.com/bareos/bareos/pull/2891
 [PR #2892]: https://github.com/bareos/bareos/pull/2892
 [PR #2894]: https://github.com/bareos/bareos/pull/2894
+[PR #2906]: https://github.com/bareos/bareos/pull/2906
+[PR #2913]: https://github.com/bareos/bareos/pull/2913
+[PR #2918]: https://github.com/bareos/bareos/pull/2918
+[PR #2921]: https://github.com/bareos/bareos/pull/2921
+[PR #2922]: https://github.com/bareos/bareos/pull/2922
+[PR #2934]: https://github.com/bareos/bareos/pull/2934
+[PR #2935]: https://github.com/bareos/bareos/pull/2935
+[PR #2941]: https://github.com/bareos/bareos/pull/2941
+[PR #2948]: https://github.com/bareos/bareos/pull/2948
+[PR #2949]: https://github.com/bareos/bareos/pull/2949
+[PR #2953]: https://github.com/bareos/bareos/pull/2953
+[PR #2960]: https://github.com/bareos/bareos/pull/2960
 [unreleased]: https://github.com/bareos/bareos/tree/master
