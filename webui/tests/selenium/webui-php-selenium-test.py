@@ -653,16 +653,15 @@ class SeleniumTest(unittest.TestCase):
         dropdown.select_by_visible_text("English")
 
         self.wait_and_click(By.ID, "submit")
-        login_result = self.wait.until(
-            lambda current_driver: EC.url_contains("/dashboard")(current_driver)
-            or EC.visibility_of_element_located((By.XPATH, '//div[@role="alert"]'))(
-                current_driver
-            )
-        )
-        if login_result is not True:
+        try:
+            driver.find_element(By.CSS_SELECTOR, 'div.alert-danger[role="alert"]')
+        except NoSuchElementException:
+            self.wait_for_spinner_absence()
+        else:
             raise WrongCredentialsException(self.username, self.password)
         self.wait_for_spinner_absence()
 
+        self.wait_for_presence(By.ID, "menu-topnavbar-dashboard")
         if self.is_shared_session_test():
             SeleniumTest.shared_session_logged_in = True
 
